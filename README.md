@@ -6,7 +6,7 @@ A Spring Boot API for tracking stock and reserving it for customers. A reservati
 
 The service uses PostgreSQL row locks and transactions to keep the available stock count consistent across competing requests. A customer can retry a reservation with the same `Idempotency-Key` and request body to recover the original reservation. Reusing the key with a different body returns `409`. Spring Security checks roles and reservation ownership.
 
-A separate Flyway job applies migrations and provisions the restricted database role used by the API. Docker Compose starts those components in order. The production profile uses OIDC JWTs. The Terraform configuration targets AWS, and the operational drills run against disposable containers. See the [architecture](docs/architecture.md) and [operations guide](docs/operations.md).
+A separate Flyway job applies migrations and provisions the restricted database role used by the API. Docker Compose starts those components in order. The production profile uses OIDC JWTs. The Terraform configuration targets AWS, and the operational drills run against disposable containers. See the [architecture](docs/architecture.md), [operations guide](docs/operations.md), and [disposable AWS staging plan](docs/staging-plan.md).
 
 ## Run locally
 
