@@ -29,10 +29,10 @@ public final class ApiModels {
     }
 
     public record ReservationResponse(UUID id, UUID productId, int quantity, String customerId,
-                                      String status, Instant createdAt, Instant cancelledAt) {
+                                      String status, Instant createdAt, Instant cancelledAt, Instant readyAt) {
         public static ReservationResponse from(Reservation r) {
             return new ReservationResponse(r.getId(), r.getProduct().getId(), r.getQuantity(),
-                    r.getCustomerId(), r.getStatus().name(), r.getCreatedAt(), r.getCancelledAt());
+                    r.getCustomerId(), r.getStatus().name(), r.getCreatedAt(), r.getCancelledAt(), r.getReadyAt());
         }
     }
 

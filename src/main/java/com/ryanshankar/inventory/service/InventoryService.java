@@ -108,7 +108,7 @@ public class InventoryService {
         // Lock the reservation before inspecting its status so concurrent retries cannot restore stock twice.
         Reservation reservation = reservations.findOwnedForUpdate(id, customerId)
                 .orElseThrow(InventoryService::reservationNotFound);
-        if (reservation.getStatus() == ReservationStatus.ACTIVE) {
+        if (reservation.getStatus() != ReservationStatus.CANCELLED) {
             products.findByIdForUpdate(reservation.getProductId()).orElseThrow(InventoryService::productNotFound);
             reservation.cancel();
             metrics.reservationCancelled(reservation.getQuantity());
