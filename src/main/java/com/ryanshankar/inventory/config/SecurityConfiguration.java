@@ -35,7 +35,8 @@ public class SecurityConfiguration {
         var users = new ArrayList<UserDetails>();
         users.add(User.withUsername("admin").password("{bcrypt}" + encoder.encode(password(env, "admin"))).roles("ADMIN").build());
         users.add(User.withUsername("customer").password("{bcrypt}" + encoder.encode(password(env, "customer"))).roles("CUSTOMER").build());
-        if (env.acceptsProfiles(Profiles.of("test"))) {
+        String otherPassword = env.getProperty("app.auth.other-password");
+        if (env.acceptsProfiles(Profiles.of("test")) || (otherPassword != null && !otherPassword.isBlank())) {
             users.add(User.withUsername("other").password("{bcrypt}" + encoder.encode(password(env, "other"))).roles("CUSTOMER").build());
         }
         return new InMemoryUserDetailsManager(users);
