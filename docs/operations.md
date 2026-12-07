@@ -4,7 +4,7 @@ The repository includes deployment infrastructure and a manual release mechanism
 
 ## Local Linux and Docker operation
 
-1. Copy `.env.example` to `.env` and replace all four passwords. These credentials are for the local profile; production requires validated JWTs with the configured issuer, audience, and roles.
+1. Copy `.env.example` to `.env` and replace all five passwords. These credentials are for the local profile; production requires validated JWTs with the configured issuer, audience, and roles.
 2. Run `docker compose up --build -d`, then `./scripts/smoke.sh`.
 3. Inspect `docker compose ps` and `docker compose logs --tail=100 app`. Logs should identify requests without exposing credentials or tokens.
 4. Stop with `docker compose down`. The database volume survives. `docker compose down --volumes` permanently deletes local data and is only for intentionally resetting a disposable environment.

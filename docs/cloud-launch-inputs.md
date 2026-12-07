@@ -11,7 +11,7 @@ passwords in chat or in the repository.
 | Identity provider | An HTTPS issuer configured to issue the `inventory-api` audience, a `sub` claim, and an application `roles` array |
 | Spending limit | A monthly budget for the selected AWS configuration; review the actual plan and current regional prices before applying |
 | Alert destination | An SNS topic and confirmed subscription, or the intended destination to configure during setup |
-| Source repository | Selected: private [RyGuy108/inventory-cloud-service](https://github.com/RyGuy108/inventory-cloud-service); see [GitHub delivery](github-delivery.md) |
+| Source repository | Selected: public [RyGuy108/inventory-cloud-service](https://github.com/RyGuy108/inventory-cloud-service); see [GitHub delivery](github-delivery.md) |
 
 The expected account ID is checked against the operator's active AWS session. This project
 does not discover credentials or select an account automatically. Use the existing Git
@@ -42,7 +42,7 @@ and record production HTTPS authentication, readiness, alert delivery, image rol
 RDS restore, and secret-rotation results. Local Prometheus/Keycloak/Docker drills establish
 development evidence; the selected AWS account still needs its own end-to-end verification.
 
-The private GitHub repository has been created. The AWS account/profile, region, domain,
+The public GitHub repository has been created. The AWS account/profile, region, domain,
 identity provider, budget, and alert destination remain undecided; no cloud resources have
 been created. The current [preflight report](../reports/cloud-readiness.json) records missing
 deployment inputs without making AWS requests.

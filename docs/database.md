@@ -13,9 +13,9 @@ ownership by `inventory_app` and removes any role memberships from that account.
 
 ## Local development and existing databases
 
-Set four different passwords in the ignored `.env`: `DATABASE_PASSWORD` (existing database
-owner), `DATABASE_APP_PASSWORD` (at least 16 characters), `APP_AUTH_ADMIN_PASSWORD`, and
-`APP_AUTH_CUSTOMER_PASSWORD`. Keep the existing owner password for an existing volume.
+Set five different passwords in the ignored `.env`: `DATABASE_PASSWORD` (existing database
+owner), `DATABASE_APP_PASSWORD` (at least 16 characters), `APP_AUTH_ADMIN_PASSWORD`,
+`APP_AUTH_CUSTOMER_PASSWORD`, and `APP_AUTH_OTHER_PASSWORD` (second local demo customer). Keep the existing owner password for an existing volume.
 
 ```sh
 docker compose up --build -d

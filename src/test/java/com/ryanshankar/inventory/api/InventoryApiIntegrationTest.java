@@ -357,6 +357,35 @@ class InventoryApiIntegrationTest {
     }
 
     @Test
+    void twoCustomersCompetingForTheLastItemCreateOneReservation() throws Exception {
+        String productId = createProduct(1);
+        long customerBefore = reservationCount(CUSTOMER);
+        long otherBefore = reservationCount(OTHER);
+        var next = new java.util.concurrent.atomic.AtomicInteger();
+        var shoppers = List.of(CUSTOMER, OTHER);
+
+        var responses = concurrent(2, () -> request("POST", RESERVATIONS,
+                shoppers.get(next.getAndIncrement()), Map.of("productId", productId, "quantity", 1)));
+
+        assertEquals(1, responses.stream().filter(response -> response.statusCode() == 201).count(),
+                summarize(responses));
+        assertEquals(1, responses.stream().filter(response -> response.statusCode() == 409).count(),
+                summarize(responses));
+        var winner = expectJson(responses.stream().filter(response -> response.statusCode() == 201)
+                .findFirst().orElseThrow(), 201);
+        String owner = text(winner, "customerId");
+        assertTrue(owner.equals("customer") || owner.equals("other"));
+        assertEquals("ACTIVE", text(winner, "status"));
+        assertEquals(productId, text(winner, "productId"));
+        assertEquals(0, stock(productId));
+        assertEquals(1, reservationCount(CUSTOMER) - customerBefore
+                + reservationCount(OTHER) - otherBefore);
+        var ownerCredentials = owner.equals("customer") ? CUSTOMER : OTHER;
+        assertEquals(winner, expectJson(request("GET", RESERVATIONS + "/" + text(winner, "id"),
+                ownerCredentials, null), 200));
+    }
+
+    @Test
     void concurrentCancellationsRestoreInventoryExactlyOnce() throws Exception {
         String productId = createProduct(10);
         String reservationId = text(reserve(productId, 6, CUSTOMER), "id");

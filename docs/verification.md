@@ -6,7 +6,7 @@ The earlier [observability verification report](../reports/verification-observab
 
 ## Hosted Linux verification
 
-The project is published as the private [RyGuy108/inventory-cloud-service](https://github.com/RyGuy108/inventory-cloud-service) repository using the existing Git author configuration. The parent workspace history, local credentials, database backups, and build/state files were excluded.
+The project is published as the public [RyGuy108/inventory-cloud-service](https://github.com/RyGuy108/inventory-cloud-service) repository using the existing Git author configuration. The parent workspace history, local credentials, database backups, and build/state files were excluded.
 
 [GitHub Verify run 34897047005](https://github.com/RyGuy108/inventory-cloud-service/actions/runs/34897047005) passed for source commit `c19ae9d6854f86f13ba759214422970abf4ee8e3`. It independently ran all 63 Java tests on Java 21 with real PostgreSQL, all 121 operational tests, and five mocked Terraform tests. It built and verified Linux AMD64 image `sha256:ae7c32993f13d896babb09daaf619e43b70744c92ace01376f1c7a2ee507a9ad`. Its embedded contract and security report agree on that image identity.
 
