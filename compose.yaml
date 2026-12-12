@@ -7,7 +7,7 @@ services:
       POSTGRES_USER: inventory
       POSTGRES_PASSWORD: ${DATABASE_PASSWORD:?Set DATABASE_PASSWORD in .env}
     ports:
-      - "127.0.0.1:5433:5432"
+      - "127.0.0.1:${INVENTORY_DB_PORT:-5433}:5432"
     volumes:
       - inventory-db:/var/lib/postgresql/data
     healthcheck:
@@ -50,7 +50,7 @@ services:
       APP_AUTH_CUSTOMER_PASSWORD: ${APP_AUTH_CUSTOMER_PASSWORD:?Set APP_AUTH_CUSTOMER_PASSWORD in .env}
       APP_AUTH_OTHER_PASSWORD: ${APP_AUTH_OTHER_PASSWORD:-}
     ports:
-      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:${INVENTORY_APP_PORT:-8080}:8080"
     depends_on:
       migrate:
         condition: service_completed_successfully

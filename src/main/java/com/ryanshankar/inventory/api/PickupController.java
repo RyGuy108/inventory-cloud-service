@@ -6,7 +6,6 @@ import java.util.UUID;
 import com.ryanshankar.inventory.api.ApiModels.ReservationResponse;
 import com.ryanshankar.inventory.service.PickupService;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.context.annotation.Profile;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -16,7 +15,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/v1/reservations/{id}")
-@Profile({"local", "test"})
 @ConditionalOnProperty(name = "app.pickup.enabled", havingValue = "true")
 public class PickupController {
     private final PickupService pickup;

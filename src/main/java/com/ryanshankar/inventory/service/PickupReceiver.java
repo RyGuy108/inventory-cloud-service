@@ -13,12 +13,10 @@ import org.springframework.amqp.core.MessageBuilder;
 import org.springframework.amqp.rabbit.connection.CorrelationData;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.context.annotation.Profile;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.stereotype.Component;
 
 @Component
-@Profile({"local", "test"})
 @ConditionalOnProperty(name = "app.pickup.enabled", havingValue = "true")
 public class PickupReceiver {
     private static final Logger LOG = LoggerFactory.getLogger(PickupReceiver.class);
@@ -61,7 +59,7 @@ public class PickupReceiver {
         rabbit.send(exhausted ? PickupMessagingConfiguration.DEAD_EXCHANGE : PickupMessagingConfiguration.EXCHANGE,
                 exhausted ? "dead" : "retry", next, confirmation);
         var confirm = confirmation.getFuture().get(5, TimeUnit.SECONDS);
-        if (!confirm.isAck() || confirmation.getReturned() != null) {
+        if (!confirm.ack() || confirmation.getReturned() != null) {
             throw new IllegalStateException("Failed pickup message was not routed");
         }
     }

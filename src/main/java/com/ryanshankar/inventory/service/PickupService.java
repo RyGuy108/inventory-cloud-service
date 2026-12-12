@@ -29,7 +29,6 @@ public class PickupService {
         if (reservation.markReady()) {
             store.append(reservation.getId(), reservation.getCustomerId());
         }
-        reservation.getProduct().getSku();
         return reservation;
     }
 

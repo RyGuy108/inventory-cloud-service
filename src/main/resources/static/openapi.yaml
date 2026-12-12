@@ -212,6 +212,38 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
+  /api/v1/reservations/{id}/ready:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      operationId: markReservationReady
+      summary: Mark a reservation ready and enqueue one pickup alert
+      description: Available when pickup messaging is enabled. Requires an administrator.
+      responses:
+        '200':
+          description: Ready reservation (repeated calls return the same ready timestamp)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Reservation' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/v1/reservations/{id}/pickup-receipt:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      operationId: getMyPickupReceipt
+      summary: Read the simulated pickup receipt for an owned reservation
+      description: Available when pickup messaging is enabled. Other customers and not-yet-delivered receipts return 404.
+      responses:
+        '200':
+          description: Locally recorded pickup receipt
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PickupReceipt' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
 components:
   securitySchemes:
     bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
@@ -253,9 +285,17 @@ components:
         productId: { type: string, format: uuid }
         quantity: { type: integer, minimum: 1, maximum: 1000000 }
         customerId: { type: string }
-        status: { type: string, enum: [ACTIVE, CANCELLED] }
+        status: { type: string, enum: [ACTIVE, READY, CANCELLED] }
         createdAt: { type: string, format: date-time }
         cancelledAt: { type: string, format: date-time, nullable: true }
+        readyAt: { type: string, format: date-time, nullable: true }
+    PickupReceipt:
+      type: object
+      required: [eventId, reservationId, receivedAt]
+      properties:
+        eventId: { type: string, format: uuid }
+        reservationId: { type: string, format: uuid }
+        receivedAt: { type: string, format: date-time }
     PageMetadata:
       type: object
       required: [items, page, size, totalElements, totalPages]

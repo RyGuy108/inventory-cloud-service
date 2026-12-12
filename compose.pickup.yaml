@@ -1,0 +1,24 @@
+services:
+  rabbit:
+    image: rabbitmq:4.1-alpine
+    environment:
+      RABBITMQ_DEFAULT_USER: pickup
+      RABBITMQ_DEFAULT_PASS: ${PICKUP_RABBITMQ_PASSWORD:?Set PICKUP_RABBITMQ_PASSWORD for the local pickup demo}
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+  app:
+    image: inventory-cloud-service-pickup-demo
+    environment:
+      APP_PICKUP_ENABLED: "true"
+      SPRING_RABBITMQ_HOST: rabbit
+      SPRING_RABBITMQ_USERNAME: pickup
+      SPRING_RABBITMQ_PASSWORD: ${PICKUP_RABBITMQ_PASSWORD:?Set PICKUP_RABBITMQ_PASSWORD for the local pickup demo}
+    depends_on:
+      rabbit:
+        condition: service_healthy
+  migrate:
+    image: inventory-cloud-service-pickup-demo

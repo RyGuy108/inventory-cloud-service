@@ -8,14 +8,12 @@ import org.springframework.amqp.core.QueueBuilder;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.context.annotation.Profile;
 import org.springframework.amqp.rabbit.annotation.EnableRabbit;
 import org.springframework.scheduling.annotation.EnableScheduling;
 
 @Configuration(proxyBeanMethods = false)
 @EnableRabbit
 @EnableScheduling
-@Profile({"local", "test"})
 @ConditionalOnProperty(name = "app.pickup.enabled", havingValue = "true")
 public class PickupMessagingConfiguration {
     public static final String EXCHANGE = "pickup.events";

@@ -8,13 +8,11 @@ import org.slf4j.LoggerFactory;
 import org.springframework.amqp.rabbit.connection.CorrelationData;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.context.annotation.Profile;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 @Component
-@Profile({"local", "test"})
 @ConditionalOnProperty(name = "app.pickup.enabled", havingValue = "true")
 public class PickupPublisher {
     private static final Logger LOG = LoggerFactory.getLogger(PickupPublisher.class);
@@ -36,7 +34,7 @@ public class PickupPublisher {
                 rabbit.convertAndSend(PickupMessagingConfiguration.EXCHANGE, "ready",
                         event.eventId().toString(), confirmation);
                 var confirm = confirmation.getFuture().get(5, TimeUnit.SECONDS);
-                if (!confirm.isAck() || confirmation.getReturned() != null) {
+                if (!confirm.ack() || confirmation.getReturned() != null) {
                     throw new IllegalStateException("Pickup event was not confirmed and routed");
                 }
                 store.markPublished(event.eventId());
