@@ -18,6 +18,7 @@
 		<!-- Security fixes beyond the Spring Boot 4.1.1 managed versions. -->
 		<tomcat.version>11.0.25</tomcat.version>
 		<jackson-bom.version>3.1.7</jackson-bom.version>
+		<rabbit-amqp-client.version>5.34.0</rabbit-amqp-client.version>
 	</properties>
 	<dependencies>
 		<dependency>
