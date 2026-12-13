@@ -2,7 +2,7 @@
 
 The selected GitHub owner is **RyGuy108**. The standalone repository is
 [RyGuy108/inventory-cloud-service](https://github.com/RyGuy108/inventory-cloud-service),
-created with private visibility.
+created with private visibility and now public.
 The repository root is this project directory; the surrounding workspace and its Git
 history are not part of the project. See [verification](verification.md) for the recorded
 publication and workflow status.

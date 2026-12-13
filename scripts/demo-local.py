@@ -1,20 +1,26 @@
 #!/usr/bin/env python3
 """Verify the running local workflow using credentials from the private .env file."""
 import base64
+from concurrent.futures import ThreadPoolExecutor
 import http.client
 import json
+import os
 from pathlib import Path
+from threading import Barrier
 import uuid
 
 
 def main():
+    port = int(os.getenv("INVENTORY_DEMO_PORT", "8080"))
     config = {}
     for line in (Path(__file__).resolve().parents[1] / ".env").read_text().splitlines():
         if line and not line.startswith("#") and "=" in line:
             key, value = line.split("=", 1)
             config[key] = value
+    if not config.get("APP_AUTH_OTHER_PASSWORD"):
+        raise RuntimeError("Set APP_AUTH_OTHER_PASSWORD in .env to run the two-shopper demo")
 
-    def request(method, path, account=None, body=None, expected=200, key=None):
+    def request(method, path, account=None, body=None, expected=200, key=None, include_status=False):
         headers = {"Content-Type": "application/json"}
         if key is not None:
             headers["Idempotency-Key"] = key
@@ -22,22 +28,24 @@ def main():
             password = config[f"APP_AUTH_{account.upper()}_PASSWORD"]
             headers["Authorization"] = "Basic " + base64.b64encode(f"{account}:{password}".encode()).decode()
         # Credentials from this file are only ever sent to the loopback service.
-        connection = http.client.HTTPConnection("127.0.0.1", 8080, timeout=20)
+        connection = http.client.HTTPConnection("127.0.0.1", port, timeout=20)
         try:
             connection.request(method, path, json.dumps(body) if body is not None else None, headers)
             response = connection.getresponse()
             payload = response.read()
-            if response.status != expected:
+            allowed = expected if isinstance(expected, tuple) else (expected,)
+            if response.status not in allowed:
                 raise RuntimeError(f"{method} {path}: expected {expected}, received {response.status}")
-            return json.loads(payload)
+            result = json.loads(payload)
+            return (response.status, result) if include_status else result
         finally:
             connection.close()
 
     assert request("GET", "/actuator/health/readiness")["status"] == "UP"
     request("GET", "/api/v1/products", expected=401)
     product = request("POST", "/api/v1/products", "admin", {
-        "sku": "DEMO-" + uuid.uuid4().hex[:12].upper(),
-        "name": "Demo inventory item", "initialQuantity": 7,
+        "sku": "CAMPUS-" + uuid.uuid4().hex[:12].upper(),
+        "name": "Campus store notebook", "initialQuantity": 7,
     }, expected=201)
     key = str(uuid.uuid4())
     reservation_body = {"productId": product["id"], "quantity": 3}
@@ -52,9 +60,39 @@ def main():
     assert request("POST", cancel_path, "customer", {}) == cancelled
     assert request("POST", "/api/v1/reservations", "customer", reservation_body, key=key) == cancelled
     assert request("GET", product_path, "customer")["availableQuantity"] == 7
-    print("PASS: readiness, authentication, create, reserve, keyed replay, changed-payload conflict, cancel, and repeated cancellation")
-    print("Demo product:", product["id"])
-    print("Demo reservation:", reservation["id"], "(cancelled)")
+
+    last_item = request("POST", "/api/v1/products", "admin", {
+        "sku": "PICKUP-" + uuid.uuid4().hex[:12].upper(),
+        "name": "Campus store USB-C adapter", "initialQuantity": 1,
+    }, expected=201)
+    race_body = {"productId": last_item["id"], "quantity": 1}
+    start = Barrier(2)
+
+    def reserve_last_item(account):
+        start.wait(timeout=10)
+        return account, request("POST", "/api/v1/reservations", account, race_body,
+                                expected=(201, 409), include_status=True)
+
+    with ThreadPoolExecutor(max_workers=2) as workers:
+        outcomes = list(workers.map(reserve_last_item, ("customer", "other")))
+    winners = [(account, payload) for account, (status, payload) in outcomes if status == 201]
+    assert len(winners) == 1 and sorted(status for _, (status, _) in outcomes) == [201, 409]
+    winner_account, winning_reservation = winners[0]
+    assert request("GET", "/api/v1/products/" + last_item["id"], "customer")["availableQuantity"] == 0
+    records = [item for account in ("customer", "other")
+               for item in request("GET", "/api/v1/reservations?page=0&size=100", account)["items"]
+               if item["productId"] == last_item["id"]]
+    assert len(records) == 1 and records[0]["id"] == winning_reservation["id"]
+    losing_account = "other" if winner_account == "customer" else "customer"
+    assert request("POST", "/api/v1/reservations/" + winning_reservation["id"] + "/cancel",
+                   losing_account, {}, expected=404)["status"] == 404
+    assert request("POST", "/api/v1/reservations/" + winning_reservation["id"] + "/cancel",
+                   winner_account, {})["status"] == "CANCELLED"
+    assert request("GET", "/api/v1/products/" + last_item["id"], "customer")["availableQuantity"] == 1
+
+    print("PASS: readiness, authentication, keyed retry/conflict, last-item race (one reservation), ownership, and cancellation")
+    print("Demo products:", product["id"], last_item["id"])
+    print("Last-item winner:", winner_account, winning_reservation["id"])
 
 
 if __name__ == "__main__":
