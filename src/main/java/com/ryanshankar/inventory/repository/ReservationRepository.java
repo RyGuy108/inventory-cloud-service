@@ -27,4 +27,8 @@ public interface ReservationRepository extends JpaRepository<Reservation, UUID> 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select r from Reservation r where r.id = :id and r.customerId = :customerId")
     Optional<Reservation> findOwnedForUpdate(@Param("id") UUID id, @Param("customerId") String customerId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select r from Reservation r where r.id = :id")
+    Optional<Reservation> findForUpdate(@Param("id") UUID id);
 }

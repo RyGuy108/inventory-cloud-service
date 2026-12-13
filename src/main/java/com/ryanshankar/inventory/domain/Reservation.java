@@ -44,6 +44,9 @@ public class Reservation {
     @Column(name = "cancelled_at")
     private Instant cancelledAt;
 
+    @Column(name = "ready_at")
+    private Instant readyAt;
+
     protected Reservation() {
     }
 
@@ -90,6 +93,18 @@ public class Reservation {
         return true;
     }
 
+    public boolean markReady() {
+        if (status == ReservationStatus.CANCELLED) {
+            throw new IllegalStateException("Cancelled reservation cannot become ready");
+        }
+        if (status == ReservationStatus.READY) {
+            return false;
+        }
+        status = ReservationStatus.READY;
+        readyAt = Instant.now().truncatedTo(ChronoUnit.MICROS);
+        return true;
+    }
+
     public UUID getId() {
         return id;
     }
@@ -120,5 +135,9 @@ public class Reservation {
 
     public Instant getCancelledAt() {
         return cancelledAt;
+    }
+
+    public Instant getReadyAt() {
+        return readyAt;
     }
 }

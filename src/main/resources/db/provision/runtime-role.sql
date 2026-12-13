@@ -46,5 +46,6 @@ GRANT USAGE ON SCHEMA public TO inventory_app;
 REVOKE ALL ON ALL TABLES IN SCHEMA public FROM PUBLIC;
 REVOKE ALL ON ALL TABLES IN SCHEMA public FROM inventory_app;
 REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM inventory_app;
-GRANT SELECT, INSERT, UPDATE ON TABLE public.products, public.reservations TO inventory_app;
+GRANT SELECT, INSERT, UPDATE ON TABLE public.products, public.reservations,
+    public.pickup_outbox, public.pickup_receipts TO inventory_app;
 -- No default table grants: new tables and Flyway history remain private until explicitly reviewed.

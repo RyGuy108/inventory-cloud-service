@@ -5,18 +5,26 @@ from concurrent.futures import ThreadPoolExecutor
 import http.client
 import json
 import os
+import sys
+import time
+import uuid
 from pathlib import Path
 from threading import Barrier
-import uuid
 
 
 def main():
+    pickup_demo = "--pickup" in sys.argv[1:]
+    if any(argument != "--pickup" for argument in sys.argv[1:]):
+        raise SystemExit("Usage: python3 scripts/demo-local.py [--pickup]")
     port = int(os.getenv("INVENTORY_DEMO_PORT", "8080"))
     config = {}
-    for line in (Path(__file__).resolve().parents[1] / ".env").read_text().splitlines():
+    env_file = Path(os.getenv("INVENTORY_DEMO_ENV_FILE", Path(__file__).resolve().parents[1] / ".env"))
+    for line in env_file.read_text().splitlines():
         if line and not line.startswith("#") and "=" in line:
             key, value = line.split("=", 1)
             config[key] = value
+    if os.getenv("APP_AUTH_OTHER_PASSWORD"):
+        config["APP_AUTH_OTHER_PASSWORD"] = os.environ["APP_AUTH_OTHER_PASSWORD"]
     if not config.get("APP_AUTH_OTHER_PASSWORD"):
         raise RuntimeError("Set APP_AUTH_OTHER_PASSWORD in .env to run the two-shopper demo")
 
@@ -89,6 +97,32 @@ def main():
     assert request("POST", "/api/v1/reservations/" + winning_reservation["id"] + "/cancel",
                    winner_account, {})["status"] == "CANCELLED"
     assert request("GET", "/api/v1/products/" + last_item["id"], "customer")["availableQuantity"] == 1
+
+    if pickup_demo:
+        pickup_product = request("POST", "/api/v1/products", "admin", {
+            "sku": "READY-" + uuid.uuid4().hex[:12].upper(),
+            "name": "Campus store pickup folder", "initialQuantity": 1,
+        }, expected=201)
+        pickup_reservation = request("POST", "/api/v1/reservations", "customer", {
+            "productId": pickup_product["id"], "quantity": 1,
+        }, expected=201)
+        pickup_path = "/api/v1/reservations/" + pickup_reservation["id"]
+        assert request("POST", pickup_path + "/ready", "customer", {}, expected=403)["status"] == 403
+        ready = request("POST", pickup_path + "/ready", "admin", {})
+        assert ready["status"] == "READY"
+        assert request("POST", pickup_path + "/ready", "admin", {})["readyAt"] == ready["readyAt"]
+        deadline = time.monotonic() + 20
+        while time.monotonic() < deadline:
+            status, receipt = request("GET", pickup_path + "/pickup-receipt", "customer",
+                                      expected=(200, 404), include_status=True)
+            if status == 200:
+                assert receipt["reservationId"] == pickup_reservation["id"]
+                break
+            time.sleep(0.25)
+        else:
+            raise RuntimeError("Pickup receipt was not delivered within 20 seconds")
+        assert request("GET", pickup_path + "/pickup-receipt", "other", expected=404)["status"] == 404
+        print("PASS: pickup ready transition, idempotent alert, and customer-only receipt", receipt["eventId"])
 
     print("PASS: readiness, authentication, keyed retry/conflict, last-item race (one reservation), ownership, and cancellation")
     print("Demo products:", product["id"], last_item["id"])
