@@ -2,6 +2,41 @@
 
 A Spring Boot API for tracking stock and reserving it for customers. A reservation reduces available stock. Cancelling it restores the quantity once, even when cancellation requests arrive concurrently.
 
+## See it run
+
+These are real sessions against the service built from this repository with `mvn -B -ntp -DskipTests package`. The one-shot migration job (`migrate` profile) prepared a PostgreSQL 17 container, then the API ran with the `local` profile, the restricted `inventory_app` login and startup Flyway disabled. For these captures the API listened on port 3401 instead of 8080. `admin.netrc` and `customer.netrc` hold the local demo account passwords so they stay off the command line.
+
+![Creating a product, reserving stock, retrying with the same Idempotency-Key and getting a conflict for a changed body](docs/images/reserve-and-retry.png)
+
+1. **Authentication:** requests without credentials get 401.
+2. **First reservation:** reserving 3 units returns 201 with `Idempotency-Replayed: false`.
+3. **Retry:** the same key and body return the same reservation with 200 and `Idempotency-Replayed: true`, without reserving stock again.
+4. **Changed body:** reusing the key with quantity 4 returns 409.
+5. **Stock:** 10 units minus the one reservation of 3 leaves 7 available.
+
+![Eight parallel cancels of one reservation, then twelve parallel one-unit reservations against ten units](docs/images/concurrent-cancel.png)
+
+1. **Concurrent cancels:** eight cancel requests for the same reservation run in parallel and all return 200.
+2. **One cancellation:** the reservation is `CANCELLED` with a single `cancelledAt` time.
+3. **Stock restored once:** availability goes back to 10, not 10 plus 3 for every cancel.
+4. **Competing reservations:** twelve parallel requests for one unit each against 10 units give exactly 10 successes and 2 conflicts, and availability ends at 0.
+
+![The API guide page served at the root of the running service](docs/images/api-guide.png)
+
+1. **Health links:** links to the OpenAPI spec and the health, readiness and liveness endpoints.
+2. **Endpoints:** each route with the role it requires.
+3. **Guarantees:** stock changes and reservations commit in one transaction, and cancelling restores stock once.
+4. **Auth note:** production uses OIDC bearer tokens; the password accounts exist only in the local and test profiles.
+
+![Health probes, metrics access control and the business and HTTP counters after the two sessions above](docs/images/health-and-metrics.png)
+
+1. **Probes:** liveness and readiness both report `UP`.
+2. **Protected metrics:** `/actuator/prometheus` refuses anonymous (401) and customer (403) requests.
+3. **Business counters:** the eight cancels above counted as 1 cancellation and 7 replayed cancellations.
+4. **HTTP counters:** Micrometer records all 8 cancel requests as successful 200 responses.
+
+To reproduce with the default ports, follow the steps below and run the same `curl` commands against `http://localhost:8080`.
+
 ## How it works
 
 The service uses PostgreSQL row locks and transactions to keep the available stock count consistent across competing requests. A customer can retry a reservation with the same `Idempotency-Key` and request body to recover the original reservation. Reusing the key with a different body returns `409`. Spring Security checks roles and reservation ownership.
